@@ -1,0 +1,90 @@
+# ==========================================
+# SIKKERHED OG SECRETS (MÅ ALDRIG PUSHES!)
+# ==========================================
+.env
+.env.local
+.env*.local
+kubeconfig.yaml
+kubeconfig*.yaml
+k8s/secrets/
+appsettings.Development.json
+appsettings.Secret.json
+realm-export.json
+
+# ==========================================
+# .NET (Booking Service)
+# ==========================================
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.userprefs
+*.dbmdl
+*.jfm
+# JetBrains Rider
+.idea/
+
+# ==========================================
+# Node.js (Car Service & API Gateway)
+# ==========================================
+node_modules/
+npm-debug.log
+yarn-error.log
+yarn-debug.log
+.pnp/
+.pnp.js
+# Byggede filer og test coverage
+dist/
+build/
+coverage/
+.nyc_output/
+
+# ==========================================
+# Docker & Kubernetes
+# ==========================================
+.docker/
+docker-compose.override.yml
+kubeconfig.yaml
+
+# ==========================================
+# OS Filer (Windows & macOS)
+# ==========================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# ==========================================
+# Editorer
+# ==========================================
+# VS Code 
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# ==========================================
+# Rapport (LaTeX / Word filer mm.)
+# ==========================================
+rapport/*.pdf
+rapport/*.aux
+rapport/*.log
+rapport/*.out
+rapport/*.toc
+rapport/*.synctex.gz
+rapport/*.fls
+rapport/*.fdb_latexmk
+~$*.docx
+implementation-dump.txt
+show-implementation.ps1
+rapport/
+
+# Binaries & editor caches
+stern.exe
+stern.tar.gz
+*.lscache

@@ -1,0 +1,52 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: carshare-route
+  namespace: default
+spec:
+  parentRefs:
+    - name: envoy-gateway
+      namespace: envoy-gateway-system
+  hostnames:
+    - swwao-courses.orbit.au.dk
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /grp-2/graphql
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /graphql
+      backendRefs:
+        - name: api-gateway
+          port: 4000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /grp-2/realms
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /realms
+      backendRefs:
+        - name: keycloak
+          port: 8080
+
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /grp-2/resources
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /resources
+      backendRefs:
+        - name: keycloak
+          port: 8080

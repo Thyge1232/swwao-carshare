@@ -1,0 +1,141 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME}
+      POSTGRES_DB: bookingdb
+      POSTGRES_INITDB_ARGS: -c max_connections=200
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  car-service:
+    build:
+      context: .
+      dockerfile: car-service/Dockerfile
+    ports:
+      - "3001:3001"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/carservice
+      - PORT=3001
+      - RABBITMQ_URL=${RABBITMQ_URL:-amqp://CHANGE_ME:CHANGE_ME@rabbitmq:5672}
+    depends_on:
+      - mongo
+      - rabbitmq
+    restart: on-failure
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    environment:
+      - ASPNETCORE_URLS=http://+:80
+      - RABBITMQ__HOST=rabbitmq
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=paymentdb;Username=postgres;Password=${POSTGRES_PASSWORD:-CHANGE_ME}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    environment:
+      - ASPNETCORE_URLS=http://+:80
+      - RABBITMQ__HOST=rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+  booking-service:
+    build:
+      context: .
+      dockerfile: booking-service/Dockerfile
+    ports:
+      - "5001:8080"
+      - "5002:5002"
+    environment:
+      - ASPNETCORE_URLS=http://+:8080;http://+:5002
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=bookingdb;Username=postgres;Password=${POSTGRES_PASSWORD:-CHANGE_ME}
+      - RABBITMQ__HOST=rabbitmq
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      - CAR_SERVICE_URL=http://car-service:3001
+      - BOOKING_SERVICE_URL=http://booking-service:8080
+      - BOOKING_GRPC_URL=booking-service:5002
+      - KEYCLOAK_JWKS_URI=http://keycloak:8080/realms/carshare/protocol/openid-connect/certs
+      - PORT=4000
+    depends_on:
+      - car-service
+      - booking-service
+      - payment-service
+      - notification-service
+      - keycloak
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    container_name: keycloak
+    ports:
+      - "8080:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-CHANGE_ME}
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm.json:ro
+    command: >
+      start-dev --import-realm --http-port=8080
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    depends_on:
+      - postgres
+
+volumes:
+  postgres_data:
+  mongo_data:

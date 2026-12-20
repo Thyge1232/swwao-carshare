@@ -1,0 +1,28 @@
+stages:
+  - build
+
+variables:
+  REGISTRY_BASE: "registry.gitlab.au.dk/swwao/f2026/exam-projects/group-2/swwao-carshare"
+
+build-and-push:
+  image: docker:24
+  services:
+    - docker:24-dind
+  stage: build
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+  script:
+    - docker build -t $REGISTRY_BASE/carshare-gateway:latest -f api-gateway/Dockerfile .
+    - docker push $REGISTRY_BASE/carshare-gateway:latest
+    
+    - docker build -t $REGISTRY_BASE/carshare-booking:latest -f booking-service/Dockerfile .
+    - docker push $REGISTRY_BASE/carshare-booking:latest
+    
+    - docker build -t $REGISTRY_BASE/carshare-car:latest -f car-service/Dockerfile .
+    - docker push $REGISTRY_BASE/carshare-car:latest
+    
+    - docker build -t $REGISTRY_BASE/carshare-payment:latest -f payment-service/Dockerfile .
+    - docker push $REGISTRY_BASE/carshare-payment:latest
+    
+    - docker build -t $REGISTRY_BASE/carshare-notification:latest -f notification-service/Dockerfile .
+    - docker push $REGISTRY_BASE/carshare-notification:latest

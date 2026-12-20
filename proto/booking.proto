@@ -1,0 +1,22 @@
+// Fælles gRPC-kontrakt: API-gateway'en kalder booking-service' GetBooking.
+syntax = "proto3";
+
+package booking;
+
+service BookingService {
+  rpc GetBooking (GetBookingRequest) returns (BookingResponse);
+}
+
+message GetBookingRequest {
+  string booking_id = 1;
+}
+
+message BookingResponse {
+  string id = 1;
+  string car_id = 2;
+  string user_id = 3;
+  string start_date = 4;
+  string end_date = 5;
+  int32 status = 6;
+  int64 version = 7;
+}
